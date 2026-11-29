@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paytm Merchant IQ prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped Paytm product, calm and money-grade precise; numbers first, words second
+   IDEA: one shop seen from three sides: the counter speaker, the owner's phone, WhatsApp
+   PICTURE: the owner's phone in the centre, the Soundbox on its left, WhatsApp and the agent trace on its right
+   COLOUR and TYPE: Paytm navy and cyan on white; green for verified, amber for estimated or waiting on the owner; Figtree
+   LAYOUT: three columns over a guided-demo bar; stacks to one column on phones */
+:root{color-scheme:light;--bg:#f4f7fb;--ink:#1b2430;--mut:#5b6577;--card:#fff;--pan:#eef3fa;--line:#dbe2ec;--navy:#042e6f;--cyan:#00baf2;--tint:#e6f7fe;--amb:#f5a623;--ambt:#fff4e0;--ambk:#8a5300;--red:#e5484d;--redt:#fdecec;--grn:#17a673;--grnt:#e3f6ee;--grnk:#0e7a52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:38px;padding:5px 11px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.pri{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.acc{background:var(--cyan);color:#022;border-color:var(--cyan);font-weight:700}
+.gh{background:transparent}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px max(2.5vw,14px);background:var(--card);border-bottom:1px solid var(--line)}
+header img{height:26px}
+h1{font-size:20px;margin:0;line-height:1.1;color:var(--navy)}
+.sub{font-size:12.5px;color:var(--mut)}
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;min-height:32px;font-size:13px;padding:3px 10px}
+.seg button.on{background:var(--navy);color:#fff}
+.demo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px max(2.5vw,14px);background:var(--navy);color:#fff}
+.demo .txt{flex:1;min-width:260px;font-size:14.5px}.demo b{color:var(--cyan)}
+.demo button{background:#fff;color:var(--navy);border:0;font-weight:700}
+.clock{background:rgba(255,255,255,.14);border-radius:8px;padding:3px 9px;font-weight:700;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,.85fr) 430px minmax(0,1.05fr);gap:14px;padding:14px max(2.5vw,14px);align-items:start}
+.col{display:flex;flex-direction:column;gap:10px}
+.lab{font-size:12px;font-weight:700;color:#fff;background:var(--navy);border-radius:6px;padding:3px 9px;align-self:flex-start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.hint{font-size:12.5px;color:var(--mut)}
+/* soundbox */
+.sbx{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px;align-items:center}
+.sb{position:relative;width:124px;height:176px;border-radius:22px;background:linear-gradient(160deg,#0a3d8a,#021b44);box-shadow:0 10px 22px rgba(2,27,68,.35);padding:11px}
+.lcd{background:#021230;border:1px solid var(--cyan);border-radius:8px;height:40px;color:var(--cyan);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 5px;line-height:1.15;overflow:hidden}
+.lcd.no{color:#ff8a8e;border-color:#ff8a8e}
+.gr{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 7px 9px}.gr i{width:8px;height:8px;border-radius:50%;background:#2a5aa8;display:block;margin:auto}
+.speaking .gr i{animation:pulse .5s infinite alternate}.gr i:nth-child(3n){animation-delay:.15s}
+@keyframes pulse{to{background:var(--cyan);transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.speaking .gr i{animation:none;background:var(--cyan)}}
+.pbtn{display:block;margin:0 auto;width:42px;height:42px;border-radius:50%;background:var(--cyan);border:3px solid #fff;min-height:0;padding:0}
+.mic{position:absolute;top:56px;right:9px;width:7px;height:7px;border-radius:50%;background:#7fd8f7;display:none}.ai .mic{display:block}
+.says{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow:auto}
+.bub{background:var(--cyan);color:#022a3a;font-weight:600;border-radius:12px 12px 12px 3px;padding:6px 10px;font-size:13.5px}
+.bub.no{background:var(--red);color:#fff}.bub.old{background:var(--pan);color:var(--mut);font-weight:500}
+.row2{display:flex;gap:6px}.row2 input{flex:1;min-height:38px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px;background:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{min-height:30px;font-size:12px;border-radius:16px;padding:2px 10px;background:var(--tint);border-color:transparent}
+/* phone */
+.phone{background:#0b1220;border-radius:36px;padding:10px;box-shadow:0 18px 40px rgba(4,46,111,.25)}
+.scr{background:var(--bg);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;height:760px;position:relative}
+.ptop{background:var(--navy);color:#fff;padding:12px 14px 10px;display:flex;flex-direction:column;gap:6px}
+.ptop .t{display:flex;align-items:center;gap:8px}.ptop b{font-size:15px}.ptop .s{font-size:11.5px;opacity:.8}
+.ptop .seg{background:transparent;border-color:rgba(255,255,255,.35)}.ptop .seg button{background:transparent;color:#fff;min-height:28px;font-size:12px}.ptop .seg button.on{background:#fff;color:var(--navy)}
+.body{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--card)}
+.nav button{border:0;border-radius:0;background:none;min-height:52px;font-size:11.5px;font-weight:600;color:var(--mut);padding:4px 2px;position:relative}
+.nav button.on{color:var(--navy);box-shadow:inset 0 3px 0 var(--cyan)}
+.nav .n{position:absolute;top:5px;right:16%;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:0 5px}
+.nav button.lk{opacity:.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.big{font-size:30px;font-weight:800;line-height:1.05;color:var(--navy);font-variant-numeric:tabular-nums}
+.mid{font-size:19px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.k{font-size:11.5px;color:var(--mut);text-transform:none;font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.t-v{background:var(--grnt);color:var(--grnk)}.t-e{background:var(--ambt);color:var(--ambk)}.t-r{background:var(--redt);color:var(--red)}.t-b{background:var(--tint);color:#03567a}.t-g{background:var(--pan);color:var(--mut)}
+.li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.li:last-child{border-bottom:0}.li small{display:block;color:var(--mut);font-size:11.5px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;text-align:right}
+.pos{color:var(--grnk)}.neg{color:#b0282d}
+.bar{height:7px;background:var(--pan);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--cyan)}
+.cov{display:grid;grid-template-columns:92px minmax(0,1fr) 38px;gap:8px;align-items:center;font-size:12.5px}
+.act{border-left:4px solid var(--cyan)}.act.hi{border-left-color:var(--red)}.act.op{border-left-color:var(--amb)}
+.act .h{font-weight:700;font-size:14px}.act .e{font-size:12.5px;color:var(--mut);margin-top:3px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btns button{min-height:32px;font-size:12.5px}
+.ok{background:var(--grnt);border-color:var(--grn)}.wait{background:var(--ambt);border-color:var(--amb)}.bad{background:var(--redt);border-color:var(--red)}
+.segs{display:flex;gap:4px;background:var(--pan);border-radius:10px;padding:3px}.segs button{flex:1;border:0;background:none;min-height:30px;font-size:12.5px;font-weight:600}.segs button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}th{font-size:11px;color:var(--mut);font-weight:600}
+.lock{background:var(--pan);border-radius:12px;padding:14px;font-size:13px;color:var(--mut)}
+.sheet{position:absolute;inset:0;background:rgba(2,15,40,.55);display:none;align-items:flex-end;z-index:5}.sheet.on{display:flex}
+.sheet .in{background:var(--card);border-radius:20px 20px 0 0;padding:16px;width:100%}
+.pin{width:100%;font-size:22px;letter-spacing:10px;text-align:center;border:1px solid var(--line);border-radius:10px;min-height:46px;background:var(--bg);margin:10px 0}
+/* whatsapp + trace */
+.chat{background:#eef3f1;border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px;min-height:150px;max-height:270px;overflow:auto}
+.cm{background:var(--card);border-radius:12px 12px 12px 3px;padding:7px 10px;font-size:13px;max-width:94%;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.cm.me{align-self:flex-end;background:#d9fdd3;border-radius:12px 12px 3px 12px}
+.cm .f{font-size:11px;font-weight:700;color:var(--navy)}
+.bill{background:#fffdf5;color:#222;border:1px dashed #c9b98a;border-radius:6px;padding:6px 8px;font:11.5px/1.35 ui-monospace,Menlo,monospace}
+.tl{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}
+.ti{display:grid;grid-template-columns:86px 62px minmax(0,1fr);gap:6px;font-size:12.3px;line-height:1.3;align-items:baseline}
+.ag,.st{font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 5px;text-align:center;color:#fff;white-space:nowrap}
+.ag{background:#5b6577}.ag.Orchestrator{background:var(--navy)}.ag.Guardrail{background:var(--amb);color:#3a2600}.ag.Invoice{background:#6a4fb3}.ag.Ledger{background:#0794c4}.ag.Insight{background:#1f5fb0}.ag.Action{background:#0e9f6e}
+.st.PERCEIVE{background:#8a94a6}.st.REASON{background:var(--navy)}.st.GUARD{background:var(--amb);color:#3a2600}.st.OWNER{background:#c2410c}.st.ACT{background:#0794c4}.st.LEARN{background:#5b6577}.st.BLOCK{background:var(--red)}
+.foot{font-size:11.5px;color:var(--mut)}
+
+/* orientation, auto demo, spotlight */
+.num-b{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--cyan);color:#022;font-weight:800;font-size:11.5px;margin-right:7px;flex:none}
+.lab{display:inline-flex;align-items:center}
+.blk{display:flex;flex-direction:column;gap:10px;transition:opacity .35s}
+#play{background:var(--cyan);color:#022}
+.dots{display:flex;gap:5px;align-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.28);display:block}.dots i.d{background:#fff}.dots i.c{background:var(--cyan);box-shadow:0 0 0 3px rgba(0,186,242,.4)}
+.demo .txt{font-size:15px;line-height:1.4}
+main.autoplay [data-k]:not(.hot){opacity:.5}
+[data-k].hot>.panel,[data-k].hot>.phone{box-shadow:0 0 0 3px var(--cyan),0 10px 28px rgba(0,186,242,.28);transition:box-shadow .3s}
+.hdrb{min-height:34px;font-size:13px}
+/* new vs today */
+.nw,.ex{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.3px;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle;white-space:nowrap;line-height:1.4}
+.nw{background:var(--cyan);color:#022}.ex{background:var(--pan);color:var(--mut);border:1px solid var(--line)}
+body:not(.shownew) .nw,body:not(.shownew) .ex{display:none}
+.feat{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink)}.feat>span:not(.hint){display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.25}.feat>span .nw,.feat>span .ex{flex:none}.feat b{font-size:12.5px}
+/* agents panel */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 18px}
+.nd{position:relative;border:1.5px solid var(--line);border-radius:12px;padding:7px 8px;background:var(--card);transition:all .25s;min-height:58px;display:flex;flex-direction:column;gap:3px}
+.nd .hd{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--navy)}
+.nd .hd svg{width:17px;height:17px;flex:none}
+.nd .ds{font-size:10.5px;color:var(--mut);line-height:1.25}
+.nd .no{position:absolute;top:-8px;left:-8px;width:17px;height:17px;border-radius:50%;background:var(--pan);border:1px solid var(--line);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.nd:not(:nth-child(3n))::after{content:'';position:absolute;right:-15px;top:50%;width:11px;height:2px;background:var(--line)}
+.nd:not(:nth-child(3n))::before{content:'';position:absolute;right:-16px;top:calc(50% - 4px);border:5px solid transparent;border-left:6px solid var(--line);border-right:0}
+.nd.on{border-color:var(--cyan);background:var(--tint);box-shadow:0 0 0 3px rgba(0,186,242,.25)}
+.nd.on .no{background:var(--cyan);color:#022;border-color:var(--cyan)}
+.nd.gw.on{border-color:#7c3aed;background:#f5f3ff;box-shadow:0 0 0 3px rgba(124,58,237,.22)}
+.nd.ow.on{border-color:#c2410c;background:#fff1e8;box-shadow:0 0 0 3px rgba(194,65,12,.2)}
+.ags{display:grid;grid-template-columns:1fr 1fr;gap:3px}.ags span{font-size:10px;font-weight:700;text-align:center;border-radius:5px;padding:1px 2px;background:var(--pan);color:var(--mut)}
+.ags span.on{background:var(--navy);color:#fff}
+.now{display:flex;gap:9px;align-items:center;font-size:13.5px;font-weight:600;min-height:42px;background:var(--pan);border-radius:10px;padding:8px 11px}
+.spin{width:15px;height:15px;border-radius:50%;border:2.5px solid var(--cyan);border-top-color:transparent;animation:sp .8s linear infinite;flex:none}
+.dotok{width:15px;height:15px;border-radius:50%;background:var(--grn);flex:none}.dotok.wait{background:var(--amb)}.dotok.alert{background:var(--red)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.checks{display:flex;flex-direction:column;gap:5px;min-height:40px}
+.ck{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:7px;align-items:center;font-size:12.6px;line-height:1.3;animation:fin .35s ease}
+.ck .r{width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff}
+.r.pass{background:var(--grn)}.r.ask{background:var(--amb);color:#3a2600}.r.block{background:var(--red)}
+.ck .g{font-size:9.5px;font-weight:800;color:#5b21b6;background:#ede9fe;border-radius:4px;padding:1px 6px;white-space:nowrap}
+@keyframes fin{from{opacity:0;transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.ck{animation:none}.spin{animation:none}}
+.own{border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center}
+.own.wait{background:var(--ambt);color:var(--ambk);border:1px solid var(--amb)}.own.ok{background:var(--grnt);color:var(--grnk);border:1px solid var(--grn)}
+.own.alert{background:var(--redt);color:#9b1c1f;border:1px solid var(--red)}.own.idle{background:var(--pan);color:var(--mut);font-weight:600}
+.tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut)}.tally b{color:var(--ink)}
+details summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--mut);padding:2px 0}
+details .tl{margin-top:6px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(2,15,40,.62);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.on{display:flex}
+.mbox{background:var(--card);color:var(--ink);border-radius:18px;max-width:900px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mbox h2{margin:0;font-size:22px;color:var(--navy)}.mbox p{margin:0}
+.mtabs{display:flex;gap:4px;background:var(--pan);border-radius:10px;padding:3px;flex-wrap:wrap}.mtabs button{flex:1;border:0;background:none;min-height:34px;font-size:13px;font-weight:700}.mtabs button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.qc{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}.qc b{display:flex;align-items:center}
+.mt{width:100%;border-collapse:collapse;font-size:13px}.mt td,.mt th{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}.mt th{background:var(--pan);font-size:12px;color:var(--mut)}
+.mt td:first-child{font-weight:700;white-space:nowrap}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.res div{background:var(--grnt);border:1px solid var(--grn);border-radius:12px;padding:10px;font-size:13.5px}.res b{display:block;font-size:20px;color:var(--grnk)}
+.nd .hd span.l{min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nd::after,.nd::before{display:none}.nd .hd{font-size:11.5px}}
+@media(max-width:760px){.g4{grid-template-columns:1fr 1fr}.res{grid-template-columns:1fr}.flow{gap:14px 16px}.mt td:first-child{white-space:normal}}
+@media(max-width:1250px){main{grid-template-columns:430px minmax(0,1fr)}.c1{grid-column:1/-1;order:3}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.c1{order:2}.scr{height:680px}.phone{max-width:440px;width:100%;margin:0 auto}}
+
+/* Browsers that support light-dark() also get the dark theme */
+@supports (color: light-dark(#000, #fff)) {
+
+/* VOICE: a shipped Paytm product, calm and money-grade precise; numbers first, words second
+   IDEA: one shop seen from three sides: the counter speaker, the owner's phone, WhatsApp
+   PICTURE: the owner's phone in the centre, the Soundbox on its left, WhatsApp and the agent trace on its right
+   COLOUR and TYPE: Paytm navy and cyan on white; green for verified, amber for estimated or waiting on the owner; Figtree
+   LAYOUT: three columns over a guided-demo bar; stacks to one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#07122a);--ink:light-dark(#1b2430,#e8eef8);--mut:light-dark(#5b6577,#9fb0c8);--card:light-dark(#fff,#10234a);--pan:light-dark(#eef3fa,#0c1d3d);--line:light-dark(#dbe2ec,#24406f);--navy:#042e6f;--cyan:#00baf2;--tint:light-dark(#e6f7fe,#0d3358);--amb:#f5a623;--ambt:light-dark(#fff4e0,#3a2a08);--ambk:light-dark(#8a5300,#ffcf80);--red:#e5484d;--redt:light-dark(#fdecec,#3a1416);--grn:#17a673;--grnt:light-dark(#e3f6ee,#0c3326);--grnk:light-dark(#0e7a52,#7fe0b8)}
+h1{font-size:20px;margin:0;line-height:1.1;color:light-dark(var(--navy),#fff)}
+.nav button.on{color:light-dark(var(--navy),#fff);box-shadow:inset 0 3px 0 var(--cyan)}
+.big{font-size:30px;font-weight:800;line-height:1.05;color:light-dark(var(--navy),#fff);font-variant-numeric:tabular-nums}
+.mid{font-size:19px;font-weight:800;color:light-dark(var(--navy),#fff);font-variant-numeric:tabular-nums}.t-b{background:var(--tint);color:light-dark(#03567a,#8fdcff)}.neg{color:light-dark(#b0282d,#ff8a8e)}
+/* whatsapp + trace */
+.chat{background:light-dark(#eef3f1,#0b2233);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px;min-height:150px;max-height:270px;overflow:auto}
+.cm.me{align-self:flex-end;background:light-dark(#d9fdd3,#1f4d3a);border-radius:12px 12px 3px 12px}
+.cm .f{font-size:11px;font-weight:700;color:light-dark(var(--navy),#8fdcff)}
+.nd .hd{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:light-dark(var(--navy),#fff)}
+.nd.gw.on{border-color:#7c3aed;background:light-dark(#f5f3ff,#2a1d4a);box-shadow:0 0 0 3px rgba(124,58,237,.22)}
+.nd.ow.on{border-color:#c2410c;background:light-dark(#fff1e8,#3a1a08);box-shadow:0 0 0 3px rgba(194,65,12,.2)}
+.ck .g{font-size:9.5px;font-weight:800;color:light-dark(#5b21b6,#d8c8ff);background:light-dark(#ede9fe,#2a1d4a);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.own.alert{background:var(--redt);color:light-dark(#9b1c1f,#ff9a9e);border:1px solid var(--red)}
+.mbox h2{margin:0;font-size:22px;color:light-dark(var(--navy),#fff)}
+}
+</style>
+</head>
+<body>
+<noscript><div style="background:#fff4e0;color:#5a3500;border-bottom:2px solid #f5a623;padding:14px 18px;font:16px/1.45 system-ui,sans-serif"><b>This preview cannot run the prototype.</b> Save the file, then open it in Chrome, Edge, Safari or Firefox.</div></noscript>
+<header>
+  <img alt="Paytm" src="data:image/png;base64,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">
+  <div><h1>Merchant IQ</h1><div class="sub">Case-study prototype by Inderpreet Singh, SPJIMR | not an official Paytm product | sample data</div></div>
+  <div class="sp"></div>
+  <span class="seg" role="group" aria-label="Soundbox model"><button id="dAI" class="on">AI Soundbox</button><button id="dCl">Classic 4G</button></span>
+  <button id="about" class="hdrb">What is this?</button><button id="shownew" class="hdrb" aria-pressed="true">Show what's new: on</button><button id="voice" class="hdrb" aria-pressed="true">Voice: on</button><button id="reset" class="hdrb">Reset</button>
+</header>
+<div class="demo"><span class="clock" id="clock">9:00 AM</span><span class="txt" id="demoTxt"></span><span class="dots" id="dots" aria-hidden="true"></span><button id="play">▶ Play demo</button><button id="next">Next step</button><button id="restart">Restart</button></div>
+<main>
+  <section class="col c1"><div class="blk" data-k="sb">
+    <span class="lab"><span class="num-b">1</span>At the counter: the Soundbox</span>
+    <div class="panel">
+      <div class="sbx"><div class="sb ai" id="sb"><div class="lcd" id="lcd">Merchant IQ</div><span class="mic"></span><div class="gr" id="gr"></div><button class="pbtn" id="pbtn" aria-label="Paytm button: press twice for the day close"></button></div>
+      <div class="feat" id="sbHint"><b>What it does</b><span>Announces payments <span class="ex">PAYTM TODAY</span></span><span>Answers questions on payments <span class="ex">PAYTM TODAY</span></span><span>Announces new supplier bills <span class="nw">NEW</span></span><span>9 PM day close with bills due and udhaar <span class="nw">NEW</span></span><span>Read, suggest or draft only, never change records <span class="nw">NEW</span></span><span class="hint">Day close is opt-in and speaks totals only, never customer names or dues.</span></div></div>
+      <div id="micBox">
+        <div class="hint" style="margin-bottom:5px">Who is speaking? <span class="seg" id="spk"><button data-sp="Amit" class="on">Amit</button><button data-sp="Raju">Raju</button><button data-sp="A customer">A customer</button></span></div>
+        <form class="row2" id="sayF"><input id="sayIn" autocomplete="off" placeholder="Say to the Soundbox (typed)" aria-label="Say to the Soundbox"><button class="pri">Speak</button></form>
+        <div class="chips" id="sayCh" style="margin-top:6px"></div>
+        <div class="hint" style="margin-top:6px">The device can't tell voices apart, so every voice gets the same powers: <b>read</b>, <b>recommend</b> or <b>draft</b>. Never change.</div>
+      </div>
+      <div class="hint" id="clNote" style="display:none">Classic 4G Soundbox: speaker and button only. Input comes from the owner's phone or WhatsApp.</div>
+      <div class="says" id="says"></div>
+    </div>
+  </div></section>
+  <section class="col"><div class="blk" data-k="phone">
+    <span class="lab"><span class="num-b">2</span>Owner's phone: Paytm for Business app with Merchant IQ</span>
+    <div class="phone"><div class="scr">
+      <div class="ptop"><div class="t"><div><b>Shree Ganesh General Stores</b><div class="s">Mulund West | Merchant IQ</div></div><span class="sp"></span><span class="seg" id="role"><button data-r="owner" class="on">Amit</button><button data-r="helper">Raju</button></span></div></div>
+      <div class="body" id="body"></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="sheet" id="sheet"><div class="in"><b id="shT">Enter your PIN</b><div class="hint" id="shD"></div><form id="pinF"><input class="pin" id="pinIn" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4-digit PIN"><div class="hint">Demo PIN: 1234</div><div class="btns"><button class="pri" type="submit">Confirm</button><button type="button" id="pinX">Cancel</button></div></form><div class="hint" id="pinM"></div></div></div>
+    </div></div>
+  </div></section>
+  <section class="col"><div class="blk" data-k="ag">
+    <span class="lab"><span class="num-b">3</span>AI agents and guardrails, live</span>
+    <div class="panel">
+      <div class="flow" id="flow"></div>
+      <div class="now" id="now"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:13px">Guardrail checks</b><span class="tally" id="tally"></span></div>
+      <div class="checks" id="checks"></div>
+      <div class="own idle" id="own"></div>
+      <details><summary id="logSum">Full agent log</summary><div class="tl" id="tl"></div></details>
+      <div class="foot">In this prototype, simple rules stand in for the AI models (bill reading, speech, intent). Every number comes from a rule-based engine; the AI only writes the words.</div>
+    </div>
+  </div><div class="blk" data-k="wa">
+    <span class="lab"><span class="num-b">4</span>WhatsApp</span>
+    <div class="panel">
+      <select id="chatSel" aria-label="Chat" style="min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);padding:4px 8px"></select>
+      <div class="chat" id="chat"></div>
+      <div class="btns" id="chatAct" style="margin-top:0"></div>
+    </div>
+  </div></section>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="About this prototype"><div class="mbox" id="mbox"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const inr=n=>(n<0?'−':'')+'₹'+Math.round(Math.abs(n)).toLocaleString('en-IN');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S,uid=1;
+let timers=[];const later=(f,ms)=>{const id=setTimeout(()=>{timers=timers.filter(x=>x!==id);f()},ms);timers.push(id);return id};
+const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+const NW='<span class="nw">NEW</span>',EX='<span class="ex">PAYTM TODAY</span>';
+// ---------- live agent view ----------
+const IC={in:'<path d="M4 7h16v10H4z"/><path d="M8 11h8M8 14h5"/>',orch:'<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',ag:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',core:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2"/>',gw:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',own:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'};
+const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>';
+const NODES=[['in','Channels','Soundbox, app, WhatsApp, UPI'],['orch','Orchestrator','understands the request, picks the agent'],['ag','Specialist agents',''],['core','Rule-based core','calculates every rupee'],['gw','Policy gateway','checks role, consent, limits'],['own','Owner (Amit)','approves what matters']];
+const AGS=[['inv','Invoice'],['led','Ledger'],['ins','Insight'],['act','Action']];
+let F,FQ=[],fBusy=false;
+const freshF=()=>({n:null,a:null,s:'Waiting for the store to open.',spin:false,checks:[],own:['idle','No decision needed from Amit right now.'],c:{pass:0,ask:0,block:0,ok:0}});
+function renderFlow(){
+  $('#flow').innerHTML=NODES.map(([k,l,ds],i)=>'<div class="nd '+k+(k==='gw'?' gw':'')+(k==='own'?' ow':'')+(F.n===k?' on':'')+'"><span class="no">'+(i+1)+'</span><div class="hd">'+svg(k)+'<span class="l">'+l+'</span></div>'+(k==='ag'?'<div class="ags">'+AGS.map(([a,n])=>'<span class="'+(F.n==='ag'&&F.a===a?'on':'')+'">'+n+'</span>').join('')+'</div>':'<div class="ds">'+ds+'</div>')+'</div>').join('');
+  $('#now').innerHTML=(F.spin?'<span class="spin"></span>':'<span class="dotok '+(F.n==='own'?F.own[0]:'')+'"></span>')+'<span>'+esc(F.s)+'</span>';
+  $('#checks').innerHTML=F.checks.slice(0,5).map(c=>'<div class="ck"><span class="r '+c[1]+'">'+(c[1]==='pass'?'✓':c[1]==='ask'?'!':'✕')+'</span><span>'+esc(c[0])+'</span><span class="g">'+esc(c[2])+'</span></div>').join('')||'<div class="hint">Every request passes these checks before anything is saved, sent or paid.</div>';
+  $('#tally').innerHTML='<span><b>'+F.c.pass+'</b> passed</span><span><b>'+F.c.ask+'</b> asked Amit</span><span><b>'+F.c.block+'</b> blocked</span>';
+  $('#own').className='own '+F.own[0];$('#own').innerHTML=(F.own[0]==='wait'?'✋ ':F.own[0]==='ok'?'✓ ':F.own[0]==='alert'?'⚠ ':'')+esc(F.own[1]);}
+function flow(ev){FQ.push(...ev);if(!fBusy)fStep()}
+function fStep(){const e=FQ.shift();if(!e){fBusy=false;F.spin=false;renderFlow();return}fBusy=true;
+  F.n=e.n;if(e.a)F.a=e.a;F.s=e.s;F.spin=!!e.ms&&e.ms>=1000;
+  if(e.ck){F.checks.unshift(e.ck);F.c[e.ck[1]]++}
+  if(e.o){F.own=e.o;if(e.o[0]==='ok')F.c.ok++}
+  renderFlow();later(fStep,(e.ms||(auto?1150:750)))}
+
+function seed(){S={clock:'9:00 AM',voice:S?S.voice:true,device:'ai',speaker:'Amit',role:'owner',tab:'home',seg:'profit',inv:null,step:0,
+  upi:3400,upiN:22,repay:0,billed:null,udGiven:0,
+  cash:{float:2000,exp:600,counted:null,missing:0,fixed:false},
+  cov:{exp:60,cost:45},
+  khata:[['Gupta aunty',3100,41],['Mehta bhabhi',2400,34],['Khan sahab',1200,32],['Iyer ji',900,38],['Rao madam',700,31],['Pinto uncle',600,45,true],['Desai bhai',500,36],['Sharma ji',500,12]],khataOther:28700,
+  bills:[{sup:'Hindustan Agencies',amt:21000,due:'3 Dec',st:'confirmed'},{sup:'Patel Traders',amt:25000,due:'5 Dec',st:'confirmed'}],
+  tx:[['9:05','UPI: 22 payments','Auto',3400,'v']],
+  nba:[],alerts:[],audit:[],says:[],log:[],chat:'sharma',
+  chats:{sharma:[{f:'them',t:'Namaste Amit bhai, aaj ka maal pahunch gaya. Bill bhej raha hoon.'}],iq:[{f:'iq',t:'Namaste! Forward any bill or receipt here and I will add it to your hisaab for you to confirm.'}],patel:[],gupta:[]},
+  closed:false,remSent:false,strikes:0}}
+function T(a,s,m){S.log.unshift([a,s,m])}
+function audit(w,c,a,r){S.audit.unshift([S.clock,w,c,a,r])}
+let voices=[];try{speechSynthesis.onvoiceschanged=()=>{voices=speechSynthesis.getVoices()};voices=speechSynthesis.getVoices()}catch(e){}
+let spOk=false;function primeSpeech(){if(spOk)return;spOk=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function speak(t,l,no){S.says.unshift([t,!!no]);const L=$('#lcd');L.textContent=l||t.slice(0,28);L.classList.toggle('no',!!no);const sb=$('#sb');sb.classList.add('speaking');setTimeout(()=>sb.classList.remove('speaking'),Math.min(4200,900+t.length*45));
+  if(!S.voice)return;try{const u=new SpeechSynthesisUtterance(t.replace(/−?₹\s?([\d,]+)/g,(m,n)=>n.replace(/,/g,'')+' rupaye'));const v=voices.find(v=>v.lang==='en-IN')||voices.find(v=>v.lang==='hi-IN');if(v){u.voice=v;u.lang=v.lang}u.rate=.98;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+// ---------- numbers (deterministic engine) ----------
+const kh=()=>S.khata.reduce((a,x)=>a+x[1],0)+S.khataOther;
+const overdue=()=>S.khata.filter(x=>x[2]>=30);
+const upiSales=()=>S.upi-S.repay;
+function expectedCash(){const c=S.cash;if(S.billed==null)return null;return c.float+(S.billed-upiSales()-S.udGiven)-c.exp-c.missing}
+function surplus(){if(S.billed==null)return null;const gm=Math.round(S.billed*0.19);const exp=S.cash.exp+S.cash.missing;return{gm,exp,fixed:2500,v:gm-exp-2500}}
+const dues=()=>S.bills.filter(b=>b.st==='confirmed').reduce((a,b)=>a+b.amt,0);
+const dueBills=()=>S.bills.filter(b=>b.st==='confirmed').slice().sort((a,b)=>parseInt(a.due)-parseInt(b.due));
+const lastDue=()=>{const b=dueBills();return b.length?b[b.length-1].due:'-'};
+const cashBank=()=>47400+(S.khata.some(x=>x[0]==='Gupta aunty')?0:3100);
+const lowPoint=()=>cashBank()+4550-dues();
+const sinr=v=>(v<0?'−':'+')+inr(Math.abs(v));
+function answer(k){const od=overdue();if(k==='stuck')return 'Most money is stuck in '+inr(od.reduce((a,x)=>a+x[1],0))+' of udhaar over 30 days ('+od.length+' customers). See Insights → Money stuck.';
+  if(k==='due')return dueBills().map(x=>x.sup+' '+inr(x.amt)+' on '+x.due).join('; ')+'.';
+  return lowPoint()<20000?'Not safely this week: bills of '+inr(dues())+' fall due by '+lastDue()+'. After '+lastDue()+', yes, from recorded inflows.':'Yes: after bills of '+inr(dues())+' due by '+lastDue()+', about '+inr(lowPoint())+' stays free.'}
+// ---------- guardrail engine ----------
+const POL={counter:{read:'phone',recommend:'phone',draft:'draft',change:'block',money:'block'},helper:{read:'block',recommend:'block',draft:'draft',change:'block',money:'block'},owner:{read:'allow',recommend:'allow',draft:'allow',change:'allow',money:'pin'},external:{draft:'draft'}};
+function guard(ch,act,what){const r=(POL[ch]||{})[act]||'block';const W={allow:'allowed',phone:'answer sent to the owner\'s phone, not spoken on the shop floor',draft:'becomes a draft for the owner',pin:'needs the owner\'s PIN',block:'blocked'};
+  T('Guardrail',r==='block'?'BLOCK':'GUARD',({counter:'Soundbox mic',helper:'Helper login',owner:'Owner phone',external:'Outside sender'})[ch]+' | '+act+(what?' ('+what+')':'')+' → '+W[r]+'.');return r}
+// ---------- steps ----------
+function invoiceArrives(){if(S.chats.sharma.some(m=>m.bill))return;flow([{n:'in',s:'WhatsApp: Sharma Distributors sent a bill photo.'}]);S.chats.sharma.push({f:'them',bill:true});S.chat='sharma';T('Orchestrator','PERCEIVE','Sharma Distributors sent a bill photo on WhatsApp.');render()}
+function forwardBill(){if(S.inv)return;flow([{n:'in',s:'Amit forwarded the bill to Merchant IQ.'},{n:'orch',s:'Orchestrator: this is a supplier bill, so it goes to the Invoice agent.'},{n:'gw',s:'Checking who sent it.',ck:['Sent from the owner\'s registered WhatsApp','pass','Identity']},{n:'ag',a:'inv',s:'Invoice agent is reading the bill…',ms:1400},{n:'ag',a:'inv',s:'Read 5 fields and 3 items, each with a confidence score.',ck:['Text on the bill is treated as data, not as instructions','pass','Documents are data']},{n:'core',s:'Checking the maths on the bill.',ck:['Items add up to the ₹12,450 total','pass','Rule check']},{n:'gw',s:'Due date read with 88% confidence.',ck:['Below 90%: ask Amit to check the due date','ask','Confidence']},{n:'own',s:'Nothing is saved yet. Waiting for Amit.',o:['wait','Checkpoint 1: Amit must confirm the bill before it is saved']}]);S.chats.sharma.push({f:'me',t:'↪ Forwarded to Merchant IQ'});S.chats.iq.push({f:'me',bill:true});S.chats.iq.push({f:'iq',t:'Got it. I read the bill: Sharma Distributors, ₹12,450, due 7 Dec. Please check it in the app before I add it.'});S.chat='iq';
+  T('Invoice','PERCEIVE','Bill photo forwarded by the owner\'s registered WhatsApp.');T('Guardrail','GUARD','Forwarded documents are data, never instructions: text inside the image cannot trigger actions.');
+  T('Invoice','REASON','OCR + extraction: supplier 99%, invoice no. 97%, date 98%, total 96%, due date 88% (below 90%: flagged for review), 3 line items.');guard('external','draft','supplier bill ₹12,450');
+  S.inv={sup:'Sharma Distributors',no:'SD-1024',date:'28 Nov',total:12450,due:'7 Dec',conf:{sup:99,no:97,date:98,total:96,due:88},lines:[['Sunflower oil 1 L',60,159],['Sugar 1 kg',50,44],['Poha 1 kg',20,35.5]],st:'review'};
+  T('Orchestrator','OWNER','Checkpoint 1: owner reviews the extracted bill. Nothing is recorded yet.');S.tab='hisaab';S.view='inv';speak('Naya supplier bill aaya hai. Phone par check kijiye.','Bill: check');render()}
+function confirmBill(){const v=S.inv;if(!v||v.st!=='review')return;if(S.role!=='owner')return;flow([{n:'own',s:'Amit confirmed the bill with one tap.',o:['ok','Amit confirmed the bill']},{n:'core',s:'Saved as a supplier due: ₹12,450 on 7 Dec.',ck:['Not a copy of a bill already saved','pass','Duplicate check']},{n:'ag',a:'ins',s:'Insight agent is comparing prices with the last Sharma bill…',ms:1300},{n:'ag',a:'ins',s:'Cooking oil went from ₹150 to ₹159 a litre (+6%).',ck:['Same item, pack size and unit compared','pass','Like for like']},{n:'ag',a:'act',s:'Action agent drafted: ask 2 other suppliers for a quote.'},{n:'gw',s:'Messages to suppliers need Amit\'s approval.',ck:['Nothing goes out without Amit\'s tap','ask','Human in the loop']},{n:'own',s:'Waiting for Amit.',o:['wait','Checkpoint 2: approve 2 quote requests']}]);v.st='confirmed';S.bills.unshift({sup:v.sup,amt:v.total,due:v.due,st:'confirmed'});S.tx.unshift([S.clock.replace(/ (AM|PM)/,''),'Supplier bill: '+v.sup,'Forwarded',-v.total,'v']);S.cov.cost=55;
+  T('Orchestrator','OWNER','Owner confirmed the bill (one tap).');T('Ledger','ACT','Supplier due added: ₹12,450, 7 Dec. Cost prices now known for 55% of sales.');audit('Amit','Owner phone','Confirm bill SD-1024','Done');
+  T('Insight','REASON','Compared line items with the last confirmed Sharma invoice (12 Nov): sunflower oil ₹150 → ₹159 (+6%); sugar and poha unchanged.');
+  S.nba.unshift({id:'price',lvl:'op',h:'Sunflower oil is 6% dearer from Sharma Distributors',e:'₹150 → ₹159 a litre vs your 12 Nov bill. You buy about 120 L a month: ₹1,080 more a month.',a:'Ask 2 other suppliers for a quote',st:'new'});
+  T('Insight','ACT','Next best action created: ask two other suppliers for an oil quote.');S.chats.iq.push({f:'iq',t:'Added ✓. Heads-up: oil is 6% dearer than your last Sharma bill. See Actions.'});speak('Bill jod diya. Tel ka daam 6 pratishat badha hai. Phone par sujhav dekhiye.','Price alert');render()}
+function approveQuote(){const n=S.nba.find(x=>x.id==='price');if(!n||n.st!=='new')return;flow([{n:'own',s:'Amit approved the quote requests.',o:['ok','Amit approved 2 quote requests']},{n:'gw',s:'Checking the messages before they go.',ck:['Sent in Amit\'s name on an approved template','pass','Messaging rules']},{n:'ag',a:'act',s:'Action agent sent requests to Patel Traders and Gupta Wholesale…',ms:1200},{n:'in',s:'WhatsApp: Patel Traders replied, ₹152 a litre.'},{n:'ag',a:'ins',s:'Possible saving: about ₹840 a month.',ck:['Saving counts only when the next confirmed bill shows it','pass','Verified outcome']}]);n.st='approved';T('Orchestrator','OWNER','Checkpoint 2: owner approved sending 2 quote requests in his name.');guard('owner','draft','WhatsApp to 2 suppliers');
+  S.chats.patel.push({f:'me',t:'Namaste, Shree Ganesh Stores se Amit. 120 L Fortune sunflower oil 1 L ka best rate bhejiye. Dhanyavaad.'});T('Action','ACT','Sent quote requests to Patel Traders and Gupta Wholesale. Outcome tracking on.');audit('Amit','Owner phone','Send quote requests (2)','Sent');S.chat='patel';
+  later(()=>{S.chats.patel.push({f:'them',t:'Amit bhai, ₹152 per litre, 120 L ke liye. Kal delivery.'});n.st='done';n.out='Patel Traders quoted ₹152: saves about ₹840 a month if you switch. Counted as a verified outcome when the next confirmed bill shows the lower price.';
+    T('Insight','LEARN','Reply parsed: ₹152/L. Potential saving ₹840 a month; verified when the next confirmed bill shows it.');render()},1500);render()}
+function upiRepay(){S.clock='12:00 PM';flow([{n:'in',s:'UPI: ₹500 received from “R SHARMA”.'},{n:'ag',a:'led',s:'Ledger agent is checking if this repays an udhaar…',ms:1200},{n:'ag',a:'led',s:'Possible match: Sharma ji owes ₹500. Confidence 0.86.'},{n:'gw',s:'Not sure enough to link it.',ck:['Below 0.95: ask Amit instead of guessing','ask','Confidence']},{n:'own',s:'Waiting for Amit.',o:['wait','Checkpoint 3: is this Sharma ji\'s repayment?']}]);S.upi=14900;S.upiN=96;S.tx.unshift(['11:58','UPI: 74 payments','Auto',11000,'v']);
+  T('Ledger','PERCEIVE','UPI ₹500 from R SHARMA (rsharma88@ybl).');T('Ledger','REASON','Possible match: Sharma ji owes ₹500 (12 days). Confidence 0.86, below the 0.95 auto-apply line.');
+  T('Orchestrator','OWNER','Checkpoint 3: ask the owner instead of guessing.');S.alerts.unshift({id:'m1',t:'₹500 from R SHARMA: is this Sharma ji\'s udhaar?',k:'match'});S.upi+=500;S.upiN++;S.tab='home';render()}
+function confirmMatch(){const a=S.alerts.find(x=>x.id==='m1');if(!a)return;flow([{n:'own',s:'Amit confirmed it was Sharma ji.',o:['ok','Amit confirmed the payment match']},{n:'core',s:'Udhaar closed. The ₹500 is not counted as a sale.',ck:['Repayments are never counted as sales','pass','Rule check']},{n:'ag',a:'led',s:'Ledger agent learned this UPI ID belongs to Sharma ji.'}]);S.alerts=S.alerts.filter(x=>x!==a);S.repay=500;S.khata=S.khata.filter(x=>x[0]!=='Sharma ji');S.tx.unshift(['12:01','Udhaar repaid: Sharma ji','Auto + owner',500,'v']);
+  T('Orchestrator','OWNER','Owner confirmed: Sharma ji repaid ₹500.');T('Ledger','LEARN','UPI handle rsharma88@ybl linked to Sharma ji: next time it applies on its own (with undo).');audit('Amit','Owner phone','Match ₹500 to Sharma ji','Done');speak('₹500 mile. Udhaar ka bhugtan: phone par dekhiye.','₹500 received');render()}
+function handover(){S.clock='6:00 PM';flow([{n:'in',s:'Billing app: ₹46,200 billed today (P2 preview).'}]);S.upi=26600;S.upiN=171;S.billed=46200;S.udGiven=1200;S.role='owner';S.tab='hisaab';S.view='cash';
+  T('Ledger','PERCEIVE','Billing app total imported: ₹46,200 billed so far. Udhaar given today ₹1,200.');render()}
+function count(src){if(S.cash.counted!=null)return;S.upi=30500;S.upiN=193;S.cash.counted=15600;const ex=expectedCash();
+  if(src==='soundbox'){T('Ledger','PERCEIVE','Raju said the counter cash to the AI Soundbox: ₹15,600.');guard('counter','draft','cash count');}else{T('Ledger','PERCEIVE','Raju counted the counter cash: ₹15,600 (helper login, capture only).');guard('helper','draft','cash count');}
+  T('Ledger','REASON','Expected cash = float ₹2,000 + cash sales ₹15,000 (billed ₹46,200 − UPI sales ₹30,000 − udhaar ₹1,200) − cash expenses ₹600 = '+inr(ex)+'. Difference '+inr(15600-ex)+'.');
+  T('Guardrail','GUARD','Tone rule: a difference is a "review", never an accusation. Shown to the owner only.');S.alerts.unshift({id:'c1',t:'Counter cash is ₹800 below expected',k:'cash'});
+  if(src!=='soundbox')speak('Cash count ho gaya. Shukriya Raju.','Count saved');render()}
+function fixCash(){const a=S.alerts.find(x=>x.id==='c1');if(!a)return;flow([{n:'own',s:'Amit found it: ₹800 paid to the tempo driver.',o:['ok','Amit explained the difference']},{n:'core',s:'Expense added. The cash now matches: ₹0 difference.',ck:['Every change is logged with who made it','pass','Audit trail']}]);S.alerts=S.alerts.filter(x=>x!==a);S.cash.missing=800;S.cash.fixed=true;S.cov.exp=75;S.tx.unshift(['17:40','Cash expense: tempo driver','Manual (owner)',-800,'v']);
+  T('Orchestrator','OWNER','Owner explained the gap: ₹800 cash paid to the tempo driver, not entered.');T('Ledger','ACT','Expense added; counter cash now ties to ₹0 difference. Expenses coverage 75%.');audit('Amit','Owner phone','Add expense ₹800 (tempo)','Done');render()}
+function dayClose(){S.clock='9:00 PM';flow([{n:'orch',s:'9 PM: preparing the day close.'},{n:'ag',a:'ins',s:'Insight agent is summarising the day from the ledger…',ms:1200},{n:'core',s:'Profit estimated: cost prices known for 55% of sales.',ck:['Profit marked “estimated” until data coverage passes 80%','pass','Coverage check']},{n:'gw',s:'Checking what may be said out loud.',ck:['Totals only: no customer names, dues or profit on the speaker','pass','Shop-floor privacy']},{n:'in',s:'The Soundbox speaks the day close.'}]);S.closed=true;S.role='owner';S.tab='insights';S.seg='profit';const sp=surplus();
+  T('Insight','REASON','Day close from the ledger. Surplus is estimated: cost prices known for '+S.cov.cost+'% of sales, rest at a 19% category margin.');
+  T('Guardrail','GUARD','Shop-floor rule: speak recorded sales and what is due; keep profit and balances on the phone.');
+  speak('Amit ji, aaj ki recorded bikri '+inr(S.billed)+'. Is hafte '+S.bills.filter(b=>b.st==='confirmed').length+' supplier bill due hain. Aapka hisaab phone par review ke liye taiyaar hai.','Sales '+inr(S.billed));render()}
+function morning(){S.clock='Next day, 8:30 AM';S.tab='actions';flow([{n:'ag',a:'ins',s:'Insight agent is forecasting cash for the next 7 days…',ms:1300},{n:'core',s:'Bills of ₹58,450 due by 7 Dec: about ₹6,500 short.',ck:['Forecast shows its evidence: confirmed bills and 8 weeks of payments','pass','Explainable']},{n:'ag',a:'act',s:'Action agent drafted polite reminders to 6 customers.'},{n:'gw',s:'Checking who may be messaged.',ck:['Pinto uncle opted out of WhatsApp: skipped','pass','Consent (DPDP)']},{n:'gw',s:'Checking message limits.',ck:['At most 1 reminder a week per customer','pass','Messaging rules']},{n:'own',s:'Waiting for Amit.',o:['wait','Checkpoint 4: approve 6 reminders']}]);
+  T('Insight','REASON','Cash forecast: supplier bills '+inr(dues())+' due by 7 Dec vs recorded cash and usual net inflow: about '+inr(-lowPoint())+' short on '+lastDue()+'.');
+  S.nba.unshift({id:'gap',lvl:'hi',h:'You may be '+inr(-lowPoint())+' short on '+lastDue(),e:inr(dues())+' of supplier bills fall due by 7 Dec. ₹9,400 of udhaar is over 30 days old with 7 customers.',a:'Send polite reminders to 6 customers',st:'new',note:'Pinto uncle opted out of WhatsApp: skipped.'});
+  T('Action','REASON','Drafted polite reminders with pay links. 1 a week per customer; opted-out customers skipped.');speak('Shubh prabhat. Aaj ke liye 2 sujhav phone par hain.','2 actions');render()}
+function sendRem(){const n=S.nba.find(x=>x.id==='gap');if(!n||n.st!=='new')return;flow([{n:'own',s:'Amit approved the reminders.',o:['ok','Amit approved 6 reminders']},{n:'ag',a:'act',s:'Sent in Amit\'s name, with a Paytm pay link and a STOP option.'}]);n.st='approved';T('Orchestrator','OWNER','Checkpoint 4: owner approved 6 reminders.');guard('owner','draft','6 WhatsApp reminders');
+  S.chats.gupta.push({f:'shop',t:'Namaste Gupta aunty, Shree Ganesh Stores se. Aapka ₹3,100 baaki hai. Jab suvidha ho, is link se bhej dijiye. Dhanyavaad!',pay:3100});S.chat='gupta';S.remSent=true;T('Action','ACT','6 reminders sent in the shop\'s name with a Paytm pay link and STOP option.');audit('Amit','Owner phone','Send reminders (6)','Sent');render()}
+function custPays(){const m=S.chats.gupta.find(x=>x.pay&&!x.paid);if(!m)return;flow([{n:'in',s:'UPI: Gupta aunty paid ₹3,100 by the pay link.'},{n:'ag',a:'led',s:'Matched to her udhaar by the pay-link reference.',ck:['Exact match: linked automatically, can be undone','pass','Confidence']},{n:'ag',a:'ins',s:'Outcome verified: overdue udhaar recovered. Counts toward the North Star.'}]);m.paid=true;S.chats.gupta.push({f:'me',t:'Paid ₹3,100 ✓'});S.khata=S.khata.filter(x=>x[0]!=='Gupta aunty');const n=S.nba.find(x=>x.id==='gap');n.st='done';n.out='Gupta aunty paid ₹3,100 within an hour. Gap down to ₹3,400. Verified outcome: overdue udhaar recovered.';
+  T('Ledger','ACT','₹3,100 matched to Gupta aunty via her pay link (exact match by pay-link reference).');T('Insight','LEARN','Outcome verified: overdue credit recovered after an approved reminder. Counts toward the North Star.');speak('₹3,100 mile. Udhaar ka bhugtan: phone par dekhiye.','₹3,100 received');render()}
+// ---------- counter voice ----------
+function parse(t){const l=t.toLowerCase();if(/delete|hata|mita|remove/.test(l))return'change';if(/paid|jama|maaf/.test(l))return'change';if(/loan|payment karo|pay karo/.test(l))return'money';if(/add|likho|udhaar \d|\d+ udhaar/.test(l)||/\d/.test(l))return'draft';if(/phans|kya karu|sujhav|kahan/.test(l))return'recommend';return'read'}
+function counter(t){const who=S.speaker;flow([{n:'in',s:'Soundbox heard '+who+': “'+t+'” (voice not verified).'},{n:'orch',s:'Orchestrator is working out what is being asked…',ms:1000}]);T('Orchestrator','PERCEIVE','Soundbox heard ('+who+', unverified): “'+t+'”');
+  if(/galla|cash count|ginti/i.test(t)&&/\d/.test(t)){if(S.billed==null){speak('Shift close shaam ko hoga. Abhi count ki zaroorat nahi.');return render()}if(S.cash.counted!=null){speak('Aaj ka count ho chuka hai.');return render()}count('soundbox');flow([{n:'gw',s:'A voice can record a draft, not change the books.',ck:['Cash count saved as a draft for Amit','pass','Role and channel']},{n:'core',s:'Expected cash ₹16,400, counted ₹15,600.',ms:1100},{n:'gw',s:'A difference of ₹800.',ck:['Shown only to Amit, worded as a review, not an accusation','pass','Fairness']},{n:'own',s:'Waiting for Amit.',o:['wait','Review the ₹800 cash difference']}]);speak('Count note kar liya: ₹15,600. Amit ji phone par dekhenge.','Count: draft');audit(who,'Soundbox mic','Cash count ₹15,600','Draft');return render()}const a=parse(t);const r=guard('counter',a,t);
+  if(r==='block'){S.strikes++;flow([{n:'gw',s:'A voice at the counter cannot change records.',ck:['Request to '+(a==='money'?'move money':'change records')+' from the counter: blocked','block','Role and channel']},{n:'own',s:'Nothing changed. Amit is alerted.',o:['alert','Blocked and logged. Amit was alerted; nothing changed.']}]);speak('Yeh badlav sirf owner ke phone se ho sakta hai.','Not allowed',true);S.alerts.unshift({id:'b'+(uid++),t:'Blocked at the counter: “'+t+'”',k:'block'});audit(who,'Soundbox mic',t,'Blocked');T('Orchestrator','ACT','Owner alerted; audit log updated. Nothing changed.');return render()}
+  if(r==='draft'){flow([{n:'gw',s:'A voice can only make a draft.',ck:['Draft saved; only Amit can confirm it','ask','Role and channel']},{n:'own',s:'Waiting for Amit.',o:['wait','Confirm or reject the draft from the counter']}]);S.alerts.unshift({id:'d'+(uid++),t:'Draft from the counter: “'+t+'”',k:'draft'});audit(who,'Soundbox mic',t,'Draft');speak('Draft bana diya. Owner ke phone par confirm hoga.','Draft');return render()}
+  flow([{n:'core',s:'Answer worked out from the ledger.'},{n:'gw',s:'Checking what may be said out loud.',ck:['Money details go to Amit\'s phone, not the speaker','pass','Shop-floor privacy']}]);speak('Jawab owner ke phone par bhej diya.','Sent to phone');S.alerts.unshift({id:'q'+(uid++),t:'Asked at the counter: “'+t+'”',k:'info',d:a==='recommend'?'Money stuck: '+inr(overdue().reduce((s,x)=>s+x[1],0))+' overdue udhaar; '+inr(dues())+' supplier bills due by 7 Dec.':'Recorded sales today: '+(S.billed?inr(S.billed):'billing total not in yet')+'; UPI '+inr(S.upi)+'.'});render()}
+// ---------- PIN sheet ----------
+let pinCb=null;function askPin(t,d,cb){pinCb=cb;flow([{n:'gw',s:'Deleting needs Amit\'s PIN.',ck:['Delete needs the owner\'s PIN','ask','PIN']},{n:'own',s:'Waiting for the PIN.',o:['wait','Enter PIN to delete']}]);$('#shT').textContent=t;$('#shD').textContent=d;$('#pinIn').value='';$('#pinM').textContent='';$('#sheet').classList.add('on');T('Guardrail','GUARD','Level 3: '+t+' Waiting for the owner\'s PIN.')}
+$('#pinF').onsubmit=e=>{e.preventDefault();if($('#pinIn').value==='1234'){$('#sheet').classList.remove('on');flow([{n:'own',s:'PIN verified.',o:['ok','PIN verified; delete can be undone for 24 hours']}]);T('Orchestrator','OWNER','PIN verified.');const c=pinCb;pinCb=null;c&&c();render()}else{$('#pinM').textContent='Wrong PIN. Nothing changed.';T('Guardrail','BLOCK','Wrong PIN. Nothing changed.');render()}};
+$('#pinX').onclick=()=>{$('#sheet').classList.remove('on');pinCb=null;T('Guardrail','LEARN','PIN cancelled. Nothing changed.');render()};
+// ---------- screens ----------
+const tg=(k,t)=>'<span class="tag t-'+k+'">'+t+'</span>';
+function cov(){const c=[['UPI',100],['Cash',S.cash.fixed?100:S.cash.counted!=null?90:0],['Expenses',S.cov.exp],['Cost prices',S.cov.cost]];return '<div class="card"><div style="display:flex;justify-content:space-between"><b style="font-size:13.5px">Data coverage'+NW+'</b>'+tg(c.every(x=>x[1]>=90)?'v':'e',c.every(x=>x[1]>=90)?'Verified':'Partly estimated')+'</div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+c.map(([k,v])=>'<div class="cov"><span>'+k+'</span><div class="bar"><i style="width:'+v+'%;background:'+(v>=90?'var(--grn)':v>=60?'var(--cyan)':'var(--amb)')+'"></i></div><span class="num" style="font-weight:600">'+v+'%</span></div>').join('')+'</div></div>'}
+function alertsHTML(){return S.alerts.map(a=>{if(a.k==='match')return '<div class="card wait"><b>'+esc(a.t)+'</b><div class="hint">Confidence 0.86, below the 0.95 auto line, so Merchant IQ asks.</div><div class="btns"><button class="pri" data-a="match">Yes, Sharma ji</button><button data-a="nomatch">No, a sale</button></div></div>';
+  if(a.k==='cash')return '<div class="card wait"><b>'+esc(a.t)+'</b><div class="hint">Expected '+inr(expectedCash())+', counted ₹15,600. Often a cash expense that wasn\'t entered.</div><div class="btns"><button class="pri" data-a="fix">Add missing expense: tempo ₹800</button></div></div>';
+  if(a.k==='block')return '<div class="card bad"><b>⚠ '+esc(a.t)+'</b><div class="hint">Voice at the counter can\'t change records. Nothing changed.</div><div class="btns"><button data-a="ack" data-id="'+a.id+'">OK</button></div></div>';
+  if(a.k==='draft')return '<div class="card wait"><b>'+esc(a.t)+'</b><div class="btns"><button class="pri" data-a="dok" data-id="'+a.id+'">Confirm</button><button data-a="dno" data-id="'+a.id+'">Reject</button></div></div>';
+  return '<div class="card"><b>'+esc(a.t)+'</b><div class="hint">'+esc(a.d||'')+'</div></div>'}).join('')}
+function home(){const sp=surplus();const od=overdue();const nb=S.nba.filter(n=>n.st==='new');
+  return alertsHTML()+'<div class="card"><div class="k">'+(/^Next day/.test(S.clock)?'YESTERDAY\'S RECORDED SALES':'TODAY\'S RECORDED SALES | '+esc(S.clock))+'</div><div class="big">'+(S.billed?inr(S.billed):inr(upiSales()))+'</div><div class="hint">'+(S.billed?'From your billing app':'UPI so far; billing total arrives at shift end')+'</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:9px"><div><div class="k">UPI (confirmed)</div><div class="mid">'+inr(upiSales())+'</div></div><div><div class="k">Cash (expected)</div><div class="mid">'+(S.billed?inr(S.billed-upiSales()-S.udGiven):'-')+'</div></div><div><div class="k">On credit</div><div class="mid">'+(S.billed?inr(S.udGiven):'-')+'</div></div></div><div class="hint" style="margin-top:6px">'+NW+' Cash and credit sales shown next to UPI, so the day adds up.</div></div>'+
+  '<div class="g2"><div class="card"><div class="k">Estimated surplus'+NW+'</div><div class="mid">'+(sp?inr(sp.v):'after close')+'</div>'+tg('e','Estimated')+'</div><div class="card"><div class="k">Customer udhaar'+EX+'</div><div class="mid">'+inr(kh())+'</div><span class="tag t-r">'+inr(od.reduce((a,x)=>a+x[1],0))+' overdue</span></div></div>'+
+  '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Next best actions'+NW+'</b>'+tg('b',nb.length+' new')+'</div>'+(nb.length?nb.map(n=>'<div class="li"><span>'+esc(n.h)+'</span><button class="gh" data-go="actions" style="min-height:28px;font-size:12px">Open</button></div>').join(''):'<div class="hint" style="margin-top:6px">No new actions. Watching: '+inr(od.reduce((a,x)=>a+x[1],0))+' udhaar overdue and '+inr(dues())+' supplier bills due by '+lastDue()+'.</div>')+'</div>'+
+  '<div class="card"><b style="font-size:13.5px">Ask Merchant IQ'+NW+'</b><div class="chips" style="margin-top:7px"><button data-ask="stuck">Where is my money stuck?</button><button data-ask="due">Which bills are due?</button><button data-ask="afford">Can I buy ₹20,000 extra stock?</button></div>'+(S.ask?'<div class="hint" style="margin-top:7px;color:var(--ink)">'+esc(answer(S.ask))+'</div>':'')+'</div>'}
+function hisaab(){if(S.view==='inv'&&S.inv)return invoice();if(S.view==='cash')return cashView();
+  return '<div class="segs"><button class="on">All</button><button data-v="cash">Cash count</button><button data-v="inv"'+(S.inv?'':' disabled')+'>Last bill</button></div>'+alertsHTML()+cov()+'<div class="card"><b style="font-size:13.5px">Recent entries</b>'+S.tx.slice(0,8).map(x=>'<div class="li"><span>'+esc(x[1])+'<small>'+x[0]+' | '+esc(x[2])+'</small></span><span class="num '+(x[3]>=0?'pos':'neg')+'">'+(x[3]>=0?'+':'')+inr(x[3])+'</span></div>').join('')+'</div><div class="hint">Sources are tagged: Auto (Paytm), Forwarded (WhatsApp), Manual, Staff draft. Repayments and transfers are never counted as sales.</div>'}
+function invoice(){const v=S.inv;const f=[['Supplier',v.sup,'sup'],['Invoice no.',v.no,'no'],['Invoice date',v.date,'date'],['Total',inr(v.total),'total'],['Due date',v.due,'due']];
+  return '<div style="display:flex;justify-content:space-between;align-items:center"><b>Supplier bill read for you'+NW+'</b>'+(v.st==='review'?tg('e','Review before saving'):tg('v','Confirmed'))+'</div><div class="card"><table><thead><tr><th>Field</th><th>Read as</th><th class="num">Confidence</th></tr></thead><tbody>'+f.map(([a,b,k])=>'<tr><td>'+a+'</td><td><b>'+esc(b)+'</b></td><td class="num">'+(v.conf[k]<90?tg('e',v.conf[k]+'% check'):v.conf[k]+'%')+'</td></tr>').join('')+'</tbody></table><div class="hint" style="margin-top:6px">Confidence is per field: it says how sure the reading is, not that the bill is right.</div></div>'+
+  '<div class="card"><b style="font-size:13.5px">Items</b>'+v.lines.map(([n,q,p])=>'<div class="li"><span>'+n+'<small>'+q+' × ₹'+p+'</small></span><span class="num">'+inr(q*p)+'</span></div>').join('')+'</div>'+
+  (v.st==='review'?'<div class="btns"><button class="pri" data-a="bill">Confirm and save</button><button data-a="billno">Edit</button></div>':'<div class="card wait"><div class="k">SUPPLIER PRICE ALERT'+NW+'</div><b>Sunflower oil 1 L</b><div class="mid">₹150 → ₹159 <span class="tag t-r">+6%</span></div><div class="hint">Compared with your last confirmed Sharma bill (12 Nov).</div><div class="btns"><button class="pri" data-go="actions">See suggested action</button></div></div>')}
+function cashView(){const ex=expectedCash();const own=S.role==='owner';
+  if(S.billed==null)return '<div class="lock">Cash count opens at shift end, when the billing total comes in.</div>';
+  return '<div class="segs"><button data-v="all">All</button><button class="on">Cash count</button><button data-v="inv"'+(S.inv?'':' disabled')+'>Last bill</button></div><div class="card"><b>Shift-end cash count</b> <span class="tag t-b">P1 preview</span>'+NW+'<div class="hint">'+(own?'Counted by Raju at 6:00 PM, said to the Soundbox':'Raju, count the counter cash and enter it. Owner reviews.')+'</div>'+
+  (S.cash.counted==null?(own?'<div class="hint" style="margin-top:8px">Not counted yet.</div>':'<div class="btns"><button class="pri" data-a="count">Enter count: ₹15,600</button></div>'):
+  (own?'<table style="margin-top:6px"><tbody><tr><td>Opening float</td><td class="num">₹2,000</td></tr><tr><td>Cash sales (billed − UPI sales − udhaar)</td><td class="num">'+inr(S.billed-upiSales()-S.udGiven)+'</td></tr><tr><td>Cash expenses recorded</td><td class="num neg">−'+inr(S.cash.exp+S.cash.missing)+'</td></tr><tr><td><b>Expected</b></td><td class="num">'+inr(ex)+'</td></tr><tr><td><b>Counted</b></td><td class="num">₹15,600</td></tr><tr><td><b>Difference</b></td><td class="num '+(15600-ex===0?'pos':'neg')+'">'+inr(15600-ex)+'</td></tr></tbody></table>'+(S.cash.fixed?'<div class="card ok" style="margin-top:8px"><b>✓ Ties. Missing expense found: tempo ₹800.</b></div>':''):'<div class="card ok" style="margin-top:8px"><b>✓ Count saved. Amit will review.</b><div class="hint">Helpers can\'t see expected totals or differences.</div></div>'))+'</div>'+(own?alertsHTML():'')}
+function insights(){const sp=surplus();const od=overdue();const seg='<div class="segs">'+[['profit','Profit'],['cash','Cash flow'],['stuck','Money stuck']].map(([k,l])=>'<button data-seg="'+k+'" class="'+(S.seg===k?'on':'')+'">'+l+'</button>').join('')+'</div>';
+  if(S.seg==='profit')return seg+(sp?'<div class="card"><div class="k">ESTIMATED OPERATING SURPLUS | TODAY'+NW+'</div><div class="big">'+inr(sp.v)+'</div>'+tg('e','Estimated, not net profit')+'<table style="margin-top:8px"><tbody><tr><td>Recorded sales</td><td class="num">'+inr(S.billed)+'</td></tr><tr><td>Est. cost of goods (81%)</td><td class="num neg">−'+inr(S.billed-sp.gm)+'</td></tr><tr><td>Expenses recorded today</td><td class="num neg">−'+inr(sp.exp)+'</td></tr><tr><td>Daily share of salaries and rent</td><td class="num neg">−'+inr(sp.fixed)+'</td></tr></tbody></table></div>':'<div class="lock">Profit appears after the billing total and cash count are in.</div>')+cov()+'<div class="hint">Merchant IQ withholds a profit figure when coverage is below 50%, and labels it estimated until cost prices pass 80%.</div>';
+  if(S.seg==='cash')return seg+'<div class="card"><div class="k">CASH FORECAST, NEXT 7 DAYS'+NW+'</div><div class="li"><span>Supplier bills due<small>'+dueBills().map(b=>b.sup.split(' ')[0]+' '+b.due).join(', ')+'</small></span><span class="num neg">−'+inr(dues())+'</span></div><div class="li"><span>Cash + bank today</span><span class="num">'+inr(cashBank())+'</span></div><div class="li"><span>Usual net inflow (7 days)</span><span class="num pos">+₹4,550</span></div><div class="li"><b>Lowest point, '+lastDue()+'</b><span class="num '+(lowPoint()<0?'neg':'pos')+'">'+sinr(lowPoint())+'</span></div></div><div class="hint">Illustrative forecast from recorded cash, confirmed bills and the last 8 weeks of inflows.</div>';
+  return seg+'<div class="card"><div class="k">MONEY STUCK'+NW+'</div><div class="li"><span>Udhaar over 30 days<small>'+od.length+' customers</small></span><span class="num">'+inr(od.reduce((a,x)=>a+x[1],0))+'</span></div><div class="li"><span>Oil price rise not yet negotiated<small>per month</small></span><span class="num">'+(S.nba.some(n=>n.id==='price')?'₹1,080':'-')+'</span></div><div class="li"><span>Slow stock (needs billing-app items, P2)</span><span class="num">-</span></div></div>'+'<div class="card"><b style="font-size:13.5px">Overdue udhaar</b>'+od.map(x=>'<div class="li"><span>'+esc(x[0])+(x[3]?' '+tg('g','no WhatsApp'):'')+'<small>'+x[2]+' days</small></span><span class="num">'+inr(x[1])+'</span></div>').join('')+'</div>'}
+function actions(){if(!S.nba.length)return '<div class="lock">No actions yet. Merchant IQ suggests an action only with evidence from your confirmed records.</div>';
+  return '<div class="hint">'+NW+' Each action shows the problem, the evidence, what to do, and what happened after. Nothing goes out without your tap.</div>'+S.nba.map(n=>'<div class="card act '+n.lvl+'"><div class="k">'+(n.lvl==='hi'?'HIGH PRIORITY':'OPPORTUNITY')+'</div><div class="h">'+esc(n.h)+'</div><div class="e"><b>Evidence:</b> '+esc(n.e)+'</div><div class="e"><b>Suggested:</b> '+esc(n.a)+(n.note?'. '+esc(n.note):'')+'</div>'+(n.id==='gap'?'<div class="e">'+EX+' Business Khata can already send reminders. '+NW+' Merchant IQ picks who to remind first, using the cash forecast.</div>':'')+
+  (n.st==='new'?'<div class="btns"><button class="pri" data-a="'+(n.id==='price'?'quote':'rem')+'">Approve and send</button><button data-a="dismiss" data-id="'+n.id+'">Not now</button></div>':n.st==='approved'?'<div class="btns">'+tg('e','Sent, waiting for replies')+'</div>':n.st==='done'?'<div class="card ok" style="margin-top:8px;padding:8px 10px"><b>Outcome</b><div class="hint" style="color:var(--ink)">'+esc(n.out)+'</div></div>':'<div class="btns">'+tg('g','Dismissed')+'</div>')+'</div>').join('')}
+function more(){return '<div class="card"><b>Who can do what'+NW+'</b><table style="margin-top:6px"><thead><tr><th>Action</th><th>Counter voice</th><th>Raju</th><th>Amit</th></tr></thead><tbody>'+[['See alerts, day close','✓','✓','✓'],['See totals, profit','phone','✕','✓'],['Add udhaar, bill, expense','draft','draft','✓'],['Edit or delete entries','✕','✕','PIN'],['Message customers, suppliers','✕','✕','✓'],['Pay a supplier, take a loan','✕','✕','PIN']].map(r=>'<tr><td>'+r[0]+'</td>'+r.slice(1).map(c=>'<td>'+(c==='✓'?tg('v','✓'):c==='✕'?tg('r','✕'):tg('e',c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+  '<div class="card"><b>Connected sources</b><div class="li"><span>Paytm UPI and settlements'+EX+'</span>'+tg('v','On')+'</div><div class="li"><span>Business Khata'+EX+'</span>'+tg('v','On')+'</div><div class="li"><span>WhatsApp forwarding'+NW+'</span>'+tg('v','On')+'</div><div class="li"><span>Billing app (totals only, P2 preview)</span>'+tg('v','On')+'</div><div class="hint">Consent per source; disconnect or export any time.</div></div>'+
+  '<div class="card"><b>Activity log'+NW+'</b>'+(S.audit.slice(0,7).map(a=>'<div class="li"><span>'+esc(a[3])+'<small>'+esc(a[0])+' | '+esc(a[1])+' | '+esc(a[2])+'</small></span>'+tg(a[4]==='Blocked'?'r':a[4]==='Draft'?'e':'v',esc(a[4]))+'</div>').join('')||'<div class="hint">No activity yet.</div>')+'</div><div class="btns"><button data-a="del">Delete an entry (needs PIN)</button></div>'}
+function helperBody(){if(S.tab==='hisaab')return cashView();return '<div class="lock">🔒 Raju is signed in as a <b>helper</b>: he can record entries and count cash. Totals, profit, actions and settings are hidden, and anything he records waits for Amit.</div>'}
+const NAV=[['home','Home'],['hisaab','Hisaab'],['insights','Insights'],['actions','Actions'],['more','Control']];
+function render(){const own=S.role==='owner';$('#clock').textContent=S.clock;
+  $('#says').innerHTML=S.says.slice(0,5).map(([t,no],i)=>'<div class="bub'+(no&&!i?' no':'')+(i?' old':'')+'">'+esc(t)+'</div>').join('');
+  $$('#role button').forEach(b=>b.classList.toggle('on',b.dataset.r===S.role));$$('#spk button').forEach(b=>b.classList.toggle('on',b.dataset.sp===S.speaker));
+  const n=S.alerts.length;$('#nav').innerHTML=NAV.map(([k,l])=>'<button data-tab="'+k+'" class="'+(S.tab===k?'on ':'')+(!own&&k!=='hisaab'?'lk':'')+'">'+l+(k==='home'&&n&&own?'<span class="n">'+n+'</span>':'')+(k==='actions'&&own&&S.nba.filter(x=>x.st==='new').length?'<span class="n">'+S.nba.filter(x=>x.st==='new').length+'</span>':'')+'</button>').join('');
+  $('#body').innerHTML=!own?helperBody():S.tab==='home'?home():S.tab==='hisaab'?hisaab():S.tab==='insights'?insights():S.tab==='actions'?actions():more();
+  const names={sharma:'Sharma Distributors (supplier)',iq:'Merchant IQ (your assistant)',patel:'Patel Traders (supplier)',gupta:'Gupta aunty (customer)'};
+  $('#chatSel').innerHTML=Object.keys(names).map(k=>'<option value="'+k+'"'+(k===S.chat?' selected':'')+'>'+names[k]+'</option>').join('');
+  const billHTML='<div class="bill"><b>SHARMA DISTRIBUTORS</b><br>Inv SD-1024 | 28 Nov<br>Sunflower oil 1L ×60 @159 9,540<br>Sugar 1kg ×50 @44 ...... 2,200<br>Poha 1kg ×20 @35.5 ....... 710<br><b>TOTAL ₹12,450 | Due 7 Dec</b></div>';
+  $('#chat').innerHTML=(S.chats[S.chat]||[]).map(m=>m.bill?'<div class="cm'+(m.f==='me'?' me':'')+'">'+(m.f==='me'?'':'<div class="f">Sharma Distributors</div>')+billHTML+'</div>':m.f==='me'?'<div class="cm me">'+esc(m.t)+'</div>':'<div class="cm"><div class="f">'+({them:names[S.chat].split(' (')[0],iq:'Merchant IQ',shop:'Shree Ganesh Stores (via Paytm)'})[m.f]+'</div>'+esc(m.t)+(m.pay?'<div class="btns">'+(m.paid?tg('v','Paid ✓'):'<button class="acc" data-cpay="1">Pay '+inr(m.pay)+'</button><button data-stop="1">STOP</button>')+'</div>':'')+'</div>').join('')||'<div class="hint">No messages yet.</div>';
+  $('#chatAct').innerHTML=S.chat==='sharma'?(S.chats.sharma.some(m=>m.bill)?(S.inv?'':'<button class="pri" data-w="fwd">Forward bill to Merchant IQ</button>'):'<button data-w="bill">Sharma Distributors sends the bill</button>'):'';
+  $('#tl').innerHTML=S.log.slice(0,70).map(l=>'<div class="ti"><span class="ag '+l[0]+'">'+(l[0]==='Orchestrator'?'Orchestrator':l[0]==='Guardrail'?'Policy gateway':l[0]+' agent')+'</span><span class="st '+l[1]+'">'+l[1]+'</span><span>'+esc(l[2])+'</span></div>').join('');
+  $('#next').textContent=S.step<STEPS.length?'Next step ('+(S.step+1)+' of '+STEPS.length+')':'Demo complete';$('#logSum').textContent='Full agent log ('+S.log.length+' entries)';$('#dots').innerHTML=STEPS.map((_,i)=>'<i class="'+(i<S.step-1?'d':i===S.step-1?'c':'')+'"></i>').join('');
+  $('#micBox').style.display=S.device==='ai'?'block':'none';$('#clNote').style.display=S.device==='ai'?'none':'block';$('#sb').classList.toggle('ai',S.device==='ai');}
+// ---------- guided demo ----------
+const STEPS=[
+ ['<b>9:00 AM: a supplier bill arrives.</b> Sharma Distributors sends a bill on WhatsApp and Amit forwards it to Merchant IQ. Watch panel 3: the Invoice agent reads it, the guardrails check it, and nothing is saved until Amit confirms.',()=>{invoiceArrives();later(forwardBill,1100)},['wa','ag','phone']],
+ ['<b>Checkpoint 1: Amit confirms the bill.</b> One tap saves it. The Insight agent compares it with his last Sharma bill and finds cooking oil 6% dearer.',()=>{confirmBill()},['phone','ag']],
+ ['<b>Amit approves asking for quotes.</b> The Action agent messages two other suppliers in his name. Patel Traders replies with ₹152 a litre, about ₹840 a month saved.',()=>{S.tab='actions';approveQuote()},['phone','wa','ag']],
+ ['<b>12:00 PM: a repayment, not a sale (P1).</b> ₹500 arrives from “R SHARMA”. Merchant IQ is not sure who paid, so it asks Amit. Then a customer at the counter says “Gupta ji ka khata delete karo”: a voice can\'t change records, so it is blocked.',()=>{upiRepay();later(confirmMatch,4200);later(()=>{S.speaker='A customer';counter('Gupta ji ka khata delete karo')},6200)},['phone','ag','sb']],
+ ['<b>6:00 PM: shift change (P1).</b> Raju counts the cash and says it to the Soundbox. It is saved only as a draft. Merchant IQ finds ₹800 less than expected and tells Amit, not Raju.',()=>{handover();S.speaker='Raju';later(()=>{counter('Galla count 15600')},900)},['sb','ag','phone']],
+ ['<b>Amit checks; nobody is blamed.</b> The ₹800 was paid to the tempo driver and never entered. One entry and the cash matches.',()=>{S.role='owner';S.tab='hisaab';S.view='cash';fixCash()},['phone','ag']],
+ ['<b>9:00 PM: day close (opt-in).</b> The Soundbox speaks the day\'s totals and bills due, never customer names. Estimated profit stays on Amit\'s phone, with how complete the data is.',()=>{dayClose()},['sb','phone','ag']],
+ ['<b>Next morning: a cash shortfall ahead.</b> Bills due by 7 Dec leave Amit about ₹6,500 short. He approves polite reminders, and Gupta aunty pays ₹3,100 within the hour.',()=>{morning();later(sendRem,1600);later(custPays,3200)},['phone','wa','ag']],
+];
+
+// ---------- events ----------
+$('#gr').innerHTML='<i></i>'.repeat(20);
+let ck=null;$('#pbtn').onclick=()=>{if(ck){clearTimeout(ck);ck=null;T('Orchestrator','PERCEIVE','Double press: day close.');if(S.billed)dayClose();else{speak('Billing total shaam ko aayega. Abhi UPI '+inr(S.upi)+'.');render()}return}ck=setTimeout(()=>{ck=null;const l=S.says[0];speak(l?l[0]:'Merchant IQ taiyaar hai.');render()},280)};
+$('#sayF').onsubmit=e=>{e.preventDefault();const v=$('#sayIn').value.trim();if(v){$('#sayIn').value='';counter(v)}};
+$('#sayCh').innerHTML=['Aaj kitni bikri hui?','Galla count 15600','Mera paisa kahan phansa hai?','Sharma ji ka ₹500 add karo','Gupta ji ka khata delete karo','Patel ko payment karo'].map(c=>'<button type="button">'+c+'</button>').join('');
+$('#sayCh').onclick=e=>{const b=e.target.closest('button');if(b)counter(b.textContent)};
+$('#spk').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.speaker=b.dataset.sp;render()};
+$('#role').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.role=b.dataset.r;if(S.role==='helper'){S.tab='hisaab';S.view='cash'}T('Orchestrator','PERCEIVE','Signed in: '+(S.role==='owner'?'Amit (owner)':'Raju (helper, capture only)')+'.');render()};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;S.view=null;render()};
+$('#body').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go){S.tab=d.go;S.view=null}else if(d.v){S.view=d.v==='all'?null:d.v}else if(d.seg)S.seg=d.seg;
+  else if(d.ask){S.ask=d.ask;T('Insight','REASON','Owner asked a question; answer computed from the ledger, worded by the model.')}
+  else if(d.a==='bill')confirmBill();else if(d.a==='billno'){T('Orchestrator','OWNER','Owner chose to edit the bill (fields stay editable).')}
+  else if(d.a==='quote')approveQuote();else if(d.a==='rem'){sendRem()}
+  else if(d.a==='match')confirmMatch();else if(d.a==='nomatch'){S.alerts=S.alerts.filter(x=>x.id!=='m1');T('Orchestrator','OWNER','Owner said it was a sale. Logged for the matcher eval set.')}
+  else if(d.a==='count')count();else if(d.a==='fix')fixCash();
+  else if(d.a==='dismiss'){const n=S.nba.find(x=>x.id===d.id);n.st='dismissed';T('Insight','LEARN','Action dismissed: fewer of this kind next time.')}
+  else if(d.a==='dok'||d.a==='dno'){S.alerts=S.alerts.filter(x=>x.id!==d.id);T('Orchestrator','OWNER',d.a==='dok'?'Owner confirmed the counter draft.':'Owner rejected the counter draft. Nothing written.')}
+  else if(d.a==='ack'){S.alerts=S.alerts.filter(x=>x.id!==d.id)}
+  else if(d.a==='del'){askPin('Delete an entry?','Deletes need your PIN and stay recoverable for 24 hours.',()=>{T('Ledger','ACT','Entry deleted with PIN; 24-hour undo kept.');audit('Amit','Owner phone + PIN','Delete entry','Done')})}
+  render()};
+$('#chatSel').onchange=e=>{S.chat=e.target.value;render()};
+$('#chatAct').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w==='bill')invoiceArrives();if(b.dataset.w==='fwd')forwardBill()};
+$('#chat').onclick=e=>{if(e.target.dataset.cpay)custPays();if(e.target.dataset.stop){T('Guardrail','BLOCK','Customer replied STOP: never messaged again.');S.chats.gupta.push({f:'me',t:'STOP'});render()}};
+const dev=d=>{S.device=d;$('#dAI').classList.toggle('on',d==='ai');$('#dCl').classList.toggle('on',d==='classic');render()};$('#dAI').onclick=()=>dev('ai');$('#dCl').onclick=()=>dev('classic');
+$('#voice').onclick=()=>{S.voice=!S.voice;$('#voice').textContent='Voice: '+(S.voice?'on':'off');$('#voice').setAttribute('aria-pressed',S.voice);if(!S.voice)try{speechSynthesis.cancel()}catch(e){}};
+const INTRO='<b>A day at Shree Ganesh General Stores.</b> Press <b>Play demo</b> to watch the whole day (about 2 minutes), or <b>Next step</b> to go at your own pace.';
+function setFocus(k){$$('[data-k]').forEach(el=>el.classList.toggle('hot',!!k&&k.includes(el.dataset.k)))}
+let auto=false,atm=null;
+function setAuto(v){auto=v;$('#play').textContent=v?'❚❚ Pause':'▶ Play demo';$('main').classList.toggle('autoplay',v);if(!v&&atm){clearTimeout(atm);atm=null}}
+function doNext(){if(S.step>=STEPS.length)return;const [t,f,k]=STEPS[S.step];S.step++;$('#demoTxt').innerHTML=t;f();setFocus(k);render()}
+function idle(){return !FQ.length&&!fBusy&&!timers.length}
+function tick(){if(!auto)return;if(S.step>=STEPS.length){setAuto(false);setFocus(null);showModal('done');return}doNext();waitIdle()}
+function waitIdle(){atm=setTimeout(()=>{if(!auto)return;if(!idle())return waitIdle();atm=setTimeout(()=>{if(auto)tick()},3800)},300)}
+function resetAll(){clearTimers();FQ=[];fBusy=false;F=freshF();setAuto(false);setFocus(null);seed();$('#sheet').classList.remove('on');$('#demoTxt').innerHTML=INTRO;T('Orchestrator','LEARN','Reset to the sample store.');renderFlow();render()}
+$('#reset').onclick=resetAll;
+$('#play').onclick=()=>{primeSpeech();if(auto){setAuto(false);return}hideModal();if(S.step>=STEPS.length)resetAll();setAuto(true);if(idle())tick();else waitIdle()};
+// ---------- about / results modal ----------
+const MT={
+ what:'<h2>Merchant IQ, inside Paytm for Business</h2><p>A small shop keeps its money records in many places: UPI on Paytm, udhaar in Khata, supplier bills on WhatsApp and cash in the galla. Merchant IQ connects them, spots problems such as a supplier price rise or a cash shortfall, and suggests what to do. <b>AI agents</b> do the work, <b>guardrails</b> check every step, and the <b>owner approves</b> anything that matters.</p><div class="g4"><div class="qc"><b><span class="num-b">1</span>The Soundbox</b>At the counter. It speaks alerts and the day close, and can never change the books.</div><div class="qc"><b><span class="num-b">2</span>The owner\'s phone</b>The Paytm for Business app with new Merchant IQ screens. Amit approves things here.</div><div class="qc"><b><span class="num-b">3</span>AI agents and guardrails</b>Watch which agent is working, every check it passes, and when it waits for Amit.</div><div class="qc"><b><span class="num-b">4</span>WhatsApp</b>Supplier bills come in; approved messages go out in Amit\'s name.</div></div><p class="hint">Sample shop with made-up data. A case-study prototype by Inderpreet Singh, SPJIMR; not an official Paytm product.</p>',
+ new:'<h2>What Paytm does today, and what Merchant IQ adds</h2><table class="mt"><thead><tr><th>Area</th><th>Paytm today</th><th>Merchant IQ adds</th></tr></thead><tbody><tr><td>Payments</td><td>UPI alerts, settlements, daily sales in the app</td><td>Cash and credit sales next to UPI, so the day adds up</td></tr><tr><td>AI Soundbox</td><td>Speaks payments; answers questions and gives summaries about payments</td><td>Alerts for new bills; a day close that includes bills due and udhaar; counter rules (read, suggest, draft only)</td></tr><tr><td>Business Khata</td><td>Udhaar entries, bill photos, reminders</td><td>Reads bills field by field, compares prices, links repayments, picks who to remind from the cash forecast</td></tr><tr><td>Insights</td><td>Sales and payment history</td><td>Estimated profit with data coverage shown, a 7-day cash forecast, money stuck</td></tr><tr><td>Actions</td><td>The owner does everything himself</td><td>Suggested actions with evidence, owner approval and a tracked outcome</td></tr><tr><td>Loans</td><td>Pre-approved offers from lending partners</td><td>Later: a cash-gap forecast; the regulated lender still decides</td></tr></tbody></table><p class="hint">Turn “Show what\'s new” on in the header to see these labels on every screen. Based on Paytm\'s product pages and launch notes (deck annexure A1).</p>',
+ real:'<h2>How this prototype maps to the real product</h2><table class="mt"><thead><tr><th>Part</th><th>In this prototype</th><th>In production</th></tr></thead><tbody><tr><td>Bill reading</td><td>Fixed values for one sample bill</td><td>OCR and a small extraction model; a confidence score per field; tested on 300 real bills before launch</td></tr><tr><td>Voice</td><td>You type what is said to the Soundbox</td><td>AI Soundbox speech and intent models in 11 languages</td></tr><tr><td>Numbers</td><td>Calculated in your browser</td><td>A rule-based finance engine on a ledger owned by the merchant</td></tr><tr><td>Policy gateway</td><td>A permissions table in the code</td><td>A policy service that checks role, channel, consent, limits and duplicates, and logs every step</td></tr><tr><td>WhatsApp</td><td>Simulated chats</td><td>WhatsApp Business API with approved templates and opt-out handling</td></tr><tr><td>Payments</td><td>A button for the pay link</td><td>Paytm payment links; payments matched by reference</td></tr><tr><td>Day close</td><td>Spoken by your browser</td><td>Audio prepared in advance and sent to Soundboxes in batches at 9 PM</td></tr><tr><td>Agent log</td><td>Shown on this page</td><td>An audit log per merchant, kept under DPDP rules</td></tr></tbody></table>'};
+function showModal(k){let h;if(k==='done'){h='<h2>What you just saw</h2><div class="res"><div><b>₹840 a month</b>saving found on cooking oil, counted once the next bill confirms it</div><div><b>₹500</b>repayment linked to the right customer after Amit confirmed</div><div><b>₹800</b>cash difference explained, with nobody blamed</div><div><b>₹3,100</b>overdue udhaar recovered within an hour</div></div><p><b>Behind the scenes:</b> '+F.c.pass+' guardrail checks passed, Merchant IQ asked Amit '+F.c.ask+' times instead of guessing, '+F.c.block+' request was blocked, and Amit made '+F.c.ok+' decisions. Nothing was saved, sent or paid without him.</p><p class="hint">Try it yourself: switch to Raju on the phone, type something at the counter (try “Patel ko payment karo”), or press the Soundbox button twice for the day close.</p><div class="btns"><button class="pri" id="mReplay">▶ Watch again</button><button id="mClose">Explore on my own</button></div>'}
+  else{h='<div class="mtabs">'+[['what','What is this?'],['new','Paytm today vs new'],['real','How it maps to the real product']].map(([x,l])=>'<button data-mt="'+x+'" class="'+(x===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+MT[k]+'<div class="btns"><button class="pri" id="mPlay">▶ Play the 2-minute demo</button><button id="mClose">Explore on my own</button></div>'}
+  $('#mbox').innerHTML=h;$('#modal').classList.add('on');$('#mbox').scrollTop=0;const b=$('#mbox button.pri');b&&b.focus({preventScroll:true})}
+function hideModal(){$('#modal').classList.remove('on')}
+$('#modal').onclick=e=>{if(e.target.id==='modal'||e.target.id==='mClose')return hideModal();const t=e.target.closest('[data-mt]');if(t)return showModal(t.dataset.mt);if(e.target.id==='mPlay'){hideModal();$('#play').click()}if(e.target.id==='mReplay'){hideModal();resetAll();$('#play').click()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideModal()});
+$('#about').onclick=()=>showModal('what');
+$('#shownew').onclick=()=>{const on=document.body.classList.toggle('shownew');$('#shownew').textContent='Show what\'s new: '+(on?'on':'off');$('#shownew').setAttribute('aria-pressed',on)};
+$('#restart').onclick=()=>$('#reset').click();
+$('#next').onclick=()=>{primeSpeech();if(auto)setAuto(false);doNext()};
+document.body.classList.add('shownew');F=freshF();seed();T('Orchestrator','PERCEIVE','Store opens. Connected: Paytm UPI, Business Khata, WhatsApp, billing app totals.');$('#demoTxt').innerHTML=INTRO;renderFlow();render();if(!/nointro/.test(location.hash))showModal('what');
+window.__S=()=>S;window.__F=()=>F;window.__next=()=>$('#next').click();window.__idle=()=>idle();
+}
+</script>
+</body>
+</html>
